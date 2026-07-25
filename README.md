@@ -29,16 +29,47 @@ A single self-contained HTML desk (`index.html`):
 - Export / import desk state as JSON
 - Keyboard: `R` refresh · `/` filter · `⌘/Ctrl+Enter` file log
 
-## Local use
+## Local use (required for live prices)
 
-Open `index.html` in a browser, or serve:
+Public CORS proxies to Yahoo are blocked. Run the local quote backend:
 
 ```bash
-python3 -m http.server 8765
-# → http://localhost:8765
+cd the-middle
+python3 server.py
+# → http://127.0.0.1:8765/
 ```
 
-Prices use Yahoo Finance via CORS proxies. A blank cell means the fetch failed — nothing is invented.
+That serves the board **and** `/api/quotes` (yfinance → Yahoo). The page auto-detects the backend on ports `8765`/`8766` (and Bravias relay `5015`/`5016` if present).
+
+```bash
+# health
+curl -s http://127.0.0.1:8765/api/health
+
+# batch quotes
+curl -s 'http://127.0.0.1:8765/api/quotes?symbols=CL=F,BZ=F,DHT' | python3 -m json.tool
+
+# desk gauges (EIA, NG 2028 strip, WCS, TD3C scrape, …)
+curl -s 'http://127.0.0.1:8765/api/gauges' | python3 -m json.tool
+```
+
+### Desk gauge sources
+
+| Gauge | Auto? | Source |
+|-------|-------|--------|
+| Gas storage vs 5-yr | yes | EIA `wngsr.json` (official) |
+| HH 2028 strip | yes | NYMEX monthly via Yahoo (12 contracts averaged) |
+| WCS − WTI | yes | OilPrice WCS − Yahoo WTI |
+| Urals − Brent | yes | OilPrice Urals − Yahoo Brent (when listed) |
+| TD3C VLCC TCE | yes* | Baltic reprint via Hellenic RSS (scraped — verify) |
+| VLCC 1y TC | often no | Weekly TC sheet is usually an image table |
+| War-risk % | no | Broker / JWC — no free series |
+| Hormuz transits | no | AIS / primary wire — no free series |
+
+\*Scraped secondary. Green badge = auto; click badge or type to **lock** a manual print.
+
+Opening `index.html` via `file://` still works for the UI, but prices need the backend running. A blank cell means the fetch failed — nothing is invented.
+
+Deps: Python 3 + `yfinance` / `pandas` (auto-installed on first run if missing).
 
 ## Provenance
 

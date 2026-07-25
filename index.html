@@ -213,15 +213,28 @@ button{font-family:"IBM Plex Mono",monospace}
 /* ── desk gauges ──────────────────────────── */
 .gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0;border-top:1px solid var(--rule);border-left:1px solid var(--rule);margin-top:1rem}
 .gauge{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:.7rem .8rem .75rem}
-.gauge label{display:block;font-family:"IBM Plex Mono",monospace;font-size:.57rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-mute)}
+.gauge label{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-size:.57rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-mute)}
 .gauge .hint{font-size:.7rem;color:var(--ink-mute);font-style:italic;margin-top:.15rem;line-height:1.3}
-.gin{display:flex;gap:.4rem;margin-top:.35rem}
+.gauge .gsrc{font-family:"IBM Plex Mono",monospace;font-size:.52rem;letter-spacing:.06em;color:var(--ink-mute);margin-top:.2rem;line-height:1.35;text-transform:none}
+.gauge .gsrc a{color:var(--ink-soft);text-decoration:none;border-bottom:1px dotted var(--rule)}
+.gauge .gsrc a:hover{border-bottom-color:var(--ink)}
+.gin{display:flex;gap:.4rem;margin-top:.35rem;align-items:center}
 .gin input{
   font-family:"IBM Plex Mono",monospace;font-size:1rem;font-weight:600;
   background:var(--paper-2);border:1px solid var(--rule);padding:.3rem .4rem;color:var(--ink);width:100%;min-width:0;
 }
 .gin input.d{font-size:.68rem;font-weight:400;max-width:110px}
+.gin input.auto-fill{border-color:var(--verd);background:#e8efe9}
+.gin input.locked{border-color:var(--ink);background:var(--paper-2)}
 .gin input::placeholder{color:var(--ink-mute);font-weight:400}
+.gbadge{
+  font-family:"IBM Plex Mono",monospace;font-size:.48rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  padding:.08rem .28rem;border:1px solid var(--rule);color:var(--ink-mute);cursor:pointer;background:none;
+}
+.gbadge.auto{border-color:var(--verd);color:var(--verd)}
+.gbadge.lock{border-color:var(--ink);color:var(--ink)}
+.gbadge.miss{border-color:var(--ink-mute);color:var(--ink-mute);border-style:dashed}
+.gbadge:hover{background:var(--paper-2)}
 .derived{margin-top:.4rem;font-family:"IBM Plex Mono",monospace;font-size:.68rem;color:var(--verd);line-height:1.45}
 .derived.warn{color:var(--oxblood)}
 
@@ -349,7 +362,7 @@ button{font-family:"IBM Plex Mono",monospace}
   <div class="sec-head">
     <span class="sec-num">01</span>
     <h2 class="sec-title">The tape</h2>
-    <span class="sec-sub">Yahoo Finance via CORS proxies. A blank cell means the fetch failed — never a filled-in guess.</span>
+    <span class="sec-sub">Yahoo via local quote backend (<code>python3 server.py</code>). Blank = fetch failed — never a filled-in guess.</span>
   </div>
   <div class="tape" id="tape"></div>
 </section>
@@ -388,7 +401,11 @@ button{font-family:"IBM Plex Mono",monospace}
   <div class="sec-head">
     <span class="sec-num">03</span>
     <h2 class="sec-title">Desk gauges</h2>
-    <span class="sec-sub">No free API for these. Enter the last print you verified, with its date. Spot ÷ period is computed live.</span>
+    <span class="sec-sub">Auto-pulled where a free public series exists. Green = live auto · click badge to lock your own print. Spot ÷ period computed live.</span>
+  </div>
+  <div class="btnrow" style="margin-top:.75rem">
+    <button class="btn ghost" id="gaugesRefresh" type="button" title="Re-fetch desk gauges">Pull gauges</button>
+    <span id="gaugeState" style="font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.08em;color:var(--ink-mute);text-transform:uppercase"></span>
   </div>
   <div class="gauges" id="gauges"></div>
   <div id="derived" style="margin-top:.9rem"></div>
@@ -432,10 +449,11 @@ button{font-family:"IBM Plex Mono",monospace}
 <footer class="prov">
   <h3>Provenance</h3>
   <div class="prov-grid">
-    <p><b>Fetched.</b> Every price, change and derived spread in §01 and on the slips comes from the
-       Yahoo Finance chart endpoint via CORS proxies. On failure the cell shows <code>—</code>. Nothing is back-filled.</p>
-    <p><b>Entered.</b> §03 gauges, slip notes, stance overrides, weights, tripwires and the log are yours.
-       They persist in <code>localStorage</code> under <code>middle:v2</code>. Export/import to move desks.</p>
+    <p><b>Fetched.</b> Every price, change and derived spread in §01 and on the slips comes from
+       Yahoo Finance through the local quote backend (<code>/api/quotes</code>, powered by yfinance).
+       On failure the cell shows <code>—</code>. Nothing is back-filled or modelled.</p>
+    <p><b>Entered / auto.</b> §03 pulls free public series where they exist (EIA storage, NYMEX 2028 HH, OilPrice WCS, Baltic TD3C reprints).
+       Typing a gauge locks it manual. Notes, stance, tripwires and the log stay yours in <code>localStorage</code> (<code>middle:v2</code>).</p>
     <p><b>Argument.</b> Stance, weight, clock, the “why” and the falsifier are analytical positions dated
        25 Jul 2026. Authors are long their theses. So is this board. Read it as a claim, not a reading.</p>
   </div>
@@ -528,15 +546,16 @@ const BOOKS = [
 ];
 
 const GAUGES = [
-  {k:'td3c', lab:'TD3C VLCC spot TCE', unit:'$/day', hint:'Baltic weekly tanker report. Last verified: WS372 ≈ $368,900 on 20 Jul 2026.'},
-  {k:'tc1y', lab:'VLCC 1-year time charter', unit:'$/day', hint:'The confirmation signal. Held near $110k through the whole war.'},
-  {k:'warrisk', lab:'War-risk premium', unit:'% of hull', hint:'Joint War Committee listed areas. Was ~0.25% pre-war; 3–8% band since.'},
-  {k:'hormuz', lab:'Hormuz transits', unit:'per day', hint:'~135/day in February. Reported near zero in late July.'},
-  {k:'urals', lab:'Urals discount to Brent', unit:'$/bbl', hint:'Cap frozen at $44.10 for 12 months from 23 Jul 2026.'},
-  {k:'wcs', lab:'WCS − WTI', unit:'$/bbl', hint:'Canadian egress. TMX full and in apportionment.'},
-  {k:'ng28', lab:'Henry Hub 2028 strip', unit:'$/MMBtu', hint:'The whole gas trade. Illiquid, which is why it has not moved.'},
-  {k:'ngstor', lab:'Gas storage vs 5-yr avg', unit:'%', hint:'EIA weekly. Was +6% at end-June 2026.'}
+  {k:'td3c', lab:'TD3C VLCC spot TCE', unit:'$/day', hint:'Baltic panel via public weekly reprint. Scraped — verify before size decisions.', auto:true},
+  {k:'tc1y', lab:'VLCC 1-year time charter', unit:'$/day', hint:'Confirmation signal. Often an image table — enter if auto miss. ~$110k held through the war.', auto:true},
+  {k:'warrisk', lab:'War-risk premium', unit:'% of hull', hint:'JWC listed areas. No free series — broker quote only. Pre-war ~0.25%; war band 3–8%.', auto:false},
+  {k:'hormuz', lab:'Hormuz transits', unit:'per day', hint:'No free transit API. Pre-war ~135/day. Enter verified AIS/official print only.', auto:false},
+  {k:'urals', lab:'Urals discount to Brent', unit:'$/bbl', hint:'OilPrice Urals flat − Brent when listed; else enter. Cap narrative is separate from spot print.', auto:true},
+  {k:'wcs', lab:'WCS − WTI', unit:'$/bbl', hint:'OilPrice WCS − Yahoo WTI. Canadian egress / TMX read.', auto:true},
+  {k:'ng28', lab:'Henry Hub 2028 strip', unit:'$/MMBtu', hint:'Mean of available NYMEX 2028 monthly HH contracts (Yahoo).', auto:true},
+  {k:'ngstor', lab:'Gas storage vs 5-yr avg', unit:'%', hint:'EIA Weekly Natural Gas Storage Report — official.', auto:true}
 ];
+let AUTO_GAUGES = {}; // k -> {v,d,source,url,quality,meta,error}
 
 const WIRES = [
   {k:'w1', t:'One-year VLCC time charter breaks decisively above ~$110k/day.', src:'Confirms the disruption thesis — period money agreeing with spot. Size up here, not on the spot print.'},
@@ -563,7 +582,8 @@ const RAIL = [
   {t:'RBN Energy', s:'cracks, NGLs, midstream plumbing', u:'https://rbnenergy.com/'}
 ];
 
-/* ═══ 3. FETCH ═══ */
+/* ═══ 3. FETCH — local backend first, then CORS fallbacks ═══ */
+const LOCAL_PORTS = [8765, 8766, 5015, 5016];
 const PROXIES = [
   u => u,
   u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
@@ -578,8 +598,67 @@ const REFRESH_MS = 5 * 60 * 1000;
 let fetchBusy = false;
 let nextRefreshAt = 0;
 let lastFetchOk = null;
+let API_BASE = null;      // e.g. http://127.0.0.1:8765
+let API_SOURCE = null;    // 'local' | 'proxy' | null
+let backendProbe = null;
 
-async function pull(sym){
+function allSymbols(){
+  const syms = new Set(['BZ=F','CL=F','NG=F','RB=F','HO=F','^TNX']);
+  BOOKS.forEach(b => b.names.forEach(n => syms.add(n.s)));
+  return [...syms];
+}
+
+async function probeBackend(){
+  const candidates = [];
+  if(location.protocol === 'http:' || location.protocol === 'https:'){
+    // Prefer same-origin when served by server.py
+    candidates.push(location.origin);
+  }
+  LOCAL_PORTS.forEach(p => {
+    const b = 'http://127.0.0.1:' + p;
+    if(!candidates.includes(b)) candidates.push(b);
+  });
+
+  for(const base of candidates){
+    try{
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 1800);
+      const r = await fetch(base + '/api/health', { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if(!r.ok) continue;
+      const j = await r.json().catch(() => ({}));
+      if(j && (j.ok === true || j.status === 'ok' || j.service)){
+        API_BASE = base;
+        API_SOURCE = 'local';
+        return base;
+      }
+    }catch(e){ /* try next */ }
+  }
+  API_BASE = null;
+  return null;
+}
+
+async function ensureBackend(){
+  if(API_BASE) return API_BASE;
+  if(!backendProbe) backendProbe = probeBackend().finally(() => { backendProbe = null; });
+  return backendProbe;
+}
+
+function parseYahooChart(j){
+  const res = j?.chart?.result?.[0];
+  if(!res) return null;
+  const m = res.meta || {};
+  const closes = (res.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number');
+  const last = (typeof m.regularMarketPrice === 'number') ? m.regularMarketPrice : closes[closes.length - 1];
+  const prev = (typeof m.chartPreviousClose === 'number') ? m.chartPreviousClose
+            : (typeof m.previousClose === 'number' ? m.previousClose : closes[closes.length - 2]);
+  if(typeof last !== 'number' || !isFinite(last)) return null;
+  const out = { last, prev: (typeof prev === 'number' ? prev : null), at: Date.now() };
+  if(out.prev != null){ out.chg = last - out.prev; out.pct = (out.chg / out.prev) * 100; }
+  return out;
+}
+
+async function pullViaProxy(sym){
   const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?interval=1d&range=5d';
   for(const wrap of PROXIES){
     try{
@@ -589,21 +668,59 @@ async function pull(sym){
       clearTimeout(t);
       if(!r.ok) continue;
       const j = await r.json();
-      const res = j?.chart?.result?.[0];
-      if(!res) continue;
-      const m = res.meta || {};
-      const closes = (res.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number');
-      const last = (typeof m.regularMarketPrice === 'number') ? m.regularMarketPrice : closes[closes.length - 1];
-      const prev = (typeof m.chartPreviousClose === 'number') ? m.chartPreviousClose
-                : (typeof m.previousClose === 'number' ? m.previousClose : closes[closes.length - 2]);
-      if(typeof last !== 'number' || !isFinite(last)) continue;
-      const out = { last, prev: (typeof prev === 'number' ? prev : null), at: Date.now() };
-      if(out.prev != null){ out.chg = last - out.prev; out.pct = (out.chg / out.prev) * 100; }
-      return out;
-    }catch(e){ /* next proxy */ }
+      const out = parseYahooChart(j);
+      if(out) return out;
+    }catch(e){ /* next */ }
   }
-  ERRS.push(sym);
   return null;
+}
+
+async function pullBatchLocal(list){
+  const base = await ensureBackend();
+  if(!base) return null;
+  try{
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 60000);
+    const r = await fetch(
+      base + '/api/quotes?symbols=' + encodeURIComponent(list.join(',')),
+      { signal: ctl.signal, cache: 'no-store' }
+    );
+    clearTimeout(t);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if(!j || !j.quotes) throw new Error('bad payload');
+    API_SOURCE = 'local';
+    return j;
+  }catch(e){
+    // Backend died mid-session — re-probe next time
+    API_BASE = null;
+    return null;
+  }
+}
+
+function applyQuote(sym, q){
+  if(!q || typeof q.last !== 'number' || !isFinite(q.last)){
+    delete PX[sym];
+    ERRS.push(sym);
+    return;
+  }
+  const prevLast = PX[sym]?.last;
+  const out = {
+    last: q.last,
+    prev: (typeof q.prev === 'number' ? q.prev : null),
+    at: Date.now()
+  };
+  if(out.prev != null){
+    out.chg = (typeof q.chg === 'number') ? q.chg : (out.last - out.prev);
+    out.pct = (typeof q.pct === 'number') ? q.pct : (out.chg / Math.abs(out.prev)) * 100;
+  } else if(typeof q.chg === 'number'){
+    out.chg = q.chg;
+    out.pct = q.pct;
+  }
+  PX[sym] = out;
+  if(prevLast != null && Math.abs(out.last - prevLast) > 1e-9){
+    PREV_FLASH[sym] = { dir: out.last > prevLast ? 'up' : 'dn', t: Date.now() };
+  }
 }
 
 async function pullAll(){
@@ -614,37 +731,54 @@ async function pullAll(){
   if(btn) btn.disabled = true;
   ERRS.length = 0;
 
-  const syms = new Set(['BZ=F','CL=F','NG=F','RB=F','HO=F','^TNX']);
-  BOOKS.forEach(b => b.names.forEach(n => syms.add(n.s)));
-  const list = [...syms];
+  const list = allSymbols();
   document.getElementById('fetchstate').textContent = 'fetching ' + list.length + ' symbols…';
 
-  for(let i = 0; i < list.length; i += 6){
-    const batch = list.slice(i, i + 6);
-    const got = await Promise.all(batch.map(pull));
-    batch.forEach((s, j) => {
-      if(got[j]){
-        const prevLast = PX[s]?.last;
-        PX[s] = got[j];
-        if(prevLast != null && Math.abs(got[j].last - prevLast) > 1e-9){
-          PREV_FLASH[s] = { dir: got[j].last > prevLast ? 'up' : 'dn', t: Date.now() };
-        }
-      } else {
-        delete PX[s];
-      }
+  // 1) Prefer local backend (batch, reliable)
+  const batch = await pullBatchLocal(list);
+  if(batch && batch.quotes){
+    list.forEach(s => {
+      if(batch.quotes[s]) applyQuote(s, batch.quotes[s]);
+      else { delete PX[s]; ERRS.push(s); }
     });
+    // fill any missing via one-off local? already reported in missing
     renderPrices();
+  } else {
+    // 2) Fallback: per-symbol CORS proxies (usually blocked)
+    API_SOURCE = 'proxy';
+    document.getElementById('fetchstate').textContent =
+      'no local backend — trying public proxies (often blocked)…';
+    for(let i = 0; i < list.length; i += 4){
+      const chunk = list.slice(i, i + 4);
+      const got = await Promise.all(chunk.map(pullViaProxy));
+      chunk.forEach((s, j) => {
+        if(got[j]) applyQuote(s, got[j]);
+        else { delete PX[s]; ERRS.push(s); }
+      });
+      renderPrices();
+    }
   }
+
+  // de-dupe ERRS
+  const uniq = [...new Set(ERRS)];
+  ERRS.length = 0;
+  uniq.forEach(s => ERRS.push(s));
 
   const ok = list.length - ERRS.length;
   lastFetchOk = ok > 0;
   nextRefreshAt = Date.now() + REFRESH_MS;
+  const via = API_SOURCE === 'local' && API_BASE
+    ? ('via ' + API_BASE.replace(/^https?:\/\//,''))
+    : (API_SOURCE === 'proxy' ? 'via public proxies' : 'no feed');
   document.getElementById('fetchstate').textContent =
     ok === 0
-      ? 'no prices retrieved — cells blank'
-      : ok + ' of ' + list.length + ' live · ' + new Date().toLocaleTimeString();
+      ? 'no prices retrieved — run: python3 server.py'
+      : ok + ' of ' + list.length + ' live · ' + via + ' · ' + new Date().toLocaleTimeString();
   document.getElementById('errs').textContent =
-    ERRS.length ? 'NOT RETRIEVED (cells left blank): ' + ERRS.join('  ') : '';
+    ERRS.length
+      ? 'NOT RETRIEVED (cells left blank): ' + ERRS.join('  ') +
+        (ok === 0 ? '  ·  start backend: cd the-middle && python3 server.py' : '')
+      : '';
   setPulse(ok === 0 ? 'err' : 'on');
   fetchBusy = false;
   if(btn) btn.disabled = false;
@@ -919,25 +1053,120 @@ function renderSummary(){
     '<span>active weight units <b>' + grossW + '</b></span>';
 }
 
+function gaugeDisplay(k){
+  const st = ST.gauges[k] || {};
+  const auto = AUTO_GAUGES[k] || {};
+  const locked = !!st.lock;
+  // Prefer locked/manual override; else auto; else last stored
+  let v = '', d = '', mode = 'empty';
+  if(locked && (st.v !== undefined && st.v !== '')){
+    v = st.v; d = st.d || ''; mode = 'lock';
+  } else if(auto.v != null && auto.v !== ''){
+    v = auto.v; d = auto.d || ''; mode = 'auto';
+  } else if(st.v !== undefined && st.v !== ''){
+    v = st.v; d = st.d || ''; mode = st.lock ? 'lock' : 'manual';
+  }
+  return { v, d, mode, auto, st };
+}
+
 function renderGauges(){
   document.getElementById('gauges').innerHTML = GAUGES.map(g => {
-    const v = ST.gauges[g.k] || { v:'', d:'' };
-    return '<div class="gauge">'+
-      '<label for="g_' + g.k + '">' + esc(g.lab) + ' <span style="color:var(--ink-soft)">· ' + esc(g.unit) + '</span></label>'+
+    const { v, d, mode, auto } = gaugeDisplay(g.k);
+    const locked = !!(ST.gauges[g.k] || {}).lock;
+    let badgeCls = 'miss', badgeTxt = 'manual';
+    if(locked){ badgeCls = 'lock'; badgeTxt = 'locked'; }
+    else if(mode === 'auto'){ badgeCls = 'auto'; badgeTxt = (auto.quality || 'auto'); }
+    else if(auto.error || auto.quality === 'unavailable'){ badgeCls = 'miss'; badgeTxt = 'no feed'; }
+    const inputCls = locked ? 'locked' : (mode === 'auto' ? 'auto-fill' : '');
+    let src = '';
+    if(auto.source){
+      const link = auto.url ? '<a href="' + esc(auto.url) + '" target="_blank" rel="noopener">source</a>' : '';
+      src = '<div class="gsrc">' + esc(auto.source) +
+        (auto.meta && auto.meta.ws != null ? ' · WS' + auto.meta.ws : '') +
+        (auto.meta && auto.meta.wcs_flat != null ? ' · WCS $' + auto.meta.wcs_flat : '') +
+        (auto.meta && auto.meta.stocks_bcf != null ? ' · ' + auto.meta.stocks_bcf + ' Bcf' : '') +
+        (auto.meta && auto.meta.months_resolved != null ? ' · ' + auto.meta.months_resolved + '/12 mos' : '') +
+        (link ? ' · ' + link : '') +
+        (auto.error ? ' · ' + esc(auto.error) : '') +
+        '</div>';
+    } else if(auto.error){
+      src = '<div class="gsrc">' + esc(auto.error) +
+        (auto.url ? ' · <a href="' + esc(auto.url) + '" target="_blank" rel="noopener">open</a>' : '') +
+        '</div>';
+    }
+    return '<div class="gauge" data-gk="' + g.k + '">'+
+      '<label for="g_' + g.k + '">'+
+        '<span>' + esc(g.lab) + ' <span style="color:var(--ink-soft)">· ' + esc(g.unit) + '</span></span>'+
+        '<button type="button" class="gbadge ' + badgeCls + '" data-act="gaugelock" data-k="' + g.k + '" title="Click to lock/unlock manual override">'+
+          badgeTxt +
+        '</button>'+
+      '</label>'+
       '<div class="gin">'+
-        '<input id="g_' + g.k + '" data-act="gauge" data-k="' + g.k + '" data-f="v" value="' + esc(v.v) + '" placeholder="—" inputmode="decimal">'+
-        '<input class="d" data-act="gauge" data-k="' + g.k + '" data-f="d" value="' + esc(v.d) + '" placeholder="as of…">'+
+        '<input id="g_' + g.k + '" class="' + inputCls + '" data-act="gauge" data-k="' + g.k + '" data-f="v" value="' + esc(v) + '" placeholder="—" inputmode="decimal">'+
+        '<input class="d ' + inputCls + '" data-act="gauge" data-k="' + g.k + '" data-f="d" value="' + esc(d) + '" placeholder="as of…">'+
       '</div>'+
       '<div class="hint">' + esc(g.hint) + '</div>'+
+      src +
     '</div>';
   }).join('');
+}
+
+async function pullGauges(force){
+  const stEl = document.getElementById('gaugeState');
+  const btn = document.getElementById('gaugesRefresh');
+  if(btn) btn.disabled = true;
+  if(stEl) stEl.textContent = 'pulling desk gauges…';
+  const base = await ensureBackend();
+  if(!base){
+    if(stEl) stEl.textContent = 'no backend — run python3 server.py';
+    if(btn) btn.disabled = false;
+    return;
+  }
+  try{
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 90000);
+    const r = await fetch(
+      base + '/api/gauges' + (force ? '?force=1' : ''),
+      { signal: ctl.signal, cache: 'no-store' }
+    );
+    clearTimeout(t);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    AUTO_GAUGES = j.gauges || {};
+    // Persist auto values into ST for gauges that aren't locked (so export/log keep a print)
+    Object.keys(AUTO_GAUGES).forEach(k => {
+      const a = AUTO_GAUGES[k];
+      if(!a || a.v == null || a.v === '') return;
+      ST.gauges[k] = ST.gauges[k] || {};
+      if(ST.gauges[k].lock) return;
+      ST.gauges[k].v = String(a.v);
+      ST.gauges[k].d = a.d || ST.gauges[k].d || '';
+      ST.gauges[k].auto = true;
+      ST.gauges[k].source = a.source || '';
+    });
+    saveState();
+    renderGauges();
+    renderDerived();
+    const ok = j.auto_ok != null ? j.auto_ok : Object.values(AUTO_GAUGES).filter(g => g && g.v != null && g.v !== '').length;
+    const total = j.auto_total || GAUGES.length;
+    if(stEl){
+      stEl.textContent = ok + '/' + total + ' auto · ' +
+        (j.cached ? 'cached ' + (j.cache_age_s || 0) + 's' : (j.elapsed_ms || 0) + 'ms') +
+        ' · ' + new Date().toLocaleTimeString();
+    }
+    toast(ok + ' gauges auto-filled');
+  }catch(e){
+    if(stEl) stEl.textContent = 'gauge pull failed';
+    toast('Gauge pull failed');
+  }
+  if(btn) btn.disabled = false;
 }
 
 function renderDerived(){
   const el = document.getElementById('derived');
   if(!el) return;
-  const sp = parseFloat((ST.gauges.td3c || {}).v);
-  const tc = parseFloat((ST.gauges.tc1y || {}).v);
+  const sp = parseFloat(gaugeDisplay('td3c').v);
+  const tc = parseFloat(gaugeDisplay('tc1y').v);
   if(isFinite(sp) && isFinite(tc) && tc > 0){
     const r = sp / tc;
     const msg = r > 2
@@ -1035,6 +1264,34 @@ document.addEventListener('click', e => {
     saveState();
     renderLog();
   }
+
+  if(act === 'gaugelock'){
+    const k = b.dataset.k;
+    ST.gauges[k] = ST.gauges[k] || { v:'', d:'' };
+    const cur = !!ST.gauges[k].lock;
+    if(cur){
+      // unlock → re-apply auto if present
+      ST.gauges[k].lock = false;
+      const a = AUTO_GAUGES[k];
+      if(a && a.v != null && a.v !== ''){
+        ST.gauges[k].v = String(a.v);
+        ST.gauges[k].d = a.d || '';
+        ST.gauges[k].auto = true;
+      }
+      toast(k + ' unlocked (auto)');
+    } else {
+      // lock current displayed value as manual
+      const disp = gaugeDisplay(k);
+      ST.gauges[k].lock = true;
+      ST.gauges[k].v = disp.v;
+      ST.gauges[k].d = disp.d;
+      ST.gauges[k].auto = false;
+      toast(k + ' locked manual');
+    }
+    saveState();
+    renderGauges();
+    renderDerived();
+  }
 });
 
 document.addEventListener('input', e => {
@@ -1047,6 +1304,9 @@ document.addEventListener('input', e => {
     const k = el.dataset.k;
     ST.gauges[k] = ST.gauges[k] || { v:'', d:'' };
     ST.gauges[k][el.dataset.f] = el.value;
+    // Typing implies manual lock so auto refresh won't clobber
+    ST.gauges[k].lock = true;
+    ST.gauges[k].auto = false;
     saveStateDebounced();
     renderDerived();
   }
@@ -1072,7 +1332,8 @@ document.querySelectorAll('.chip[data-stance]').forEach(c => {
   });
 });
 
-document.getElementById('refresh').addEventListener('click', pullAll);
+document.getElementById('refresh').addEventListener('click', () => { pullAll(); pullGauges(false); });
+document.getElementById('gaugesRefresh').addEventListener('click', () => pullGauges(true));
 
 document.getElementById('logAdd').addEventListener('click', fileLog);
 document.getElementById('logIn').addEventListener('keydown', e => {
@@ -1192,8 +1453,12 @@ function updateCountdown(){
   setInterval(tickClock, 1000);
   renderAll();
   await pullAll();
+  pullGauges(false);
   setInterval(() => {
-    if(Date.now() >= nextRefreshAt && !fetchBusy) pullAll();
+    if(Date.now() >= nextRefreshAt && !fetchBusy){
+      pullAll();
+      pullGauges(false);
+    }
   }, 1000);
   // clear flash markers after animation window
   setInterval(() => {
