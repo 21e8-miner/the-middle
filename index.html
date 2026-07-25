@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE MIDDLE — Position Board</title>
+<meta name="description" content="Bravias Financial live position board — insurance, freight, differentials, flat price.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2EDE3;
+  --paper-2:#EAE3D6;
+  --paper-3:#E0D7C7;
+  --ink:#14110E;
+  --ink-soft:#4A423A;
+  --ink-mute:#7C7266;
+  --rule:#C9BFAE;
+  --rule-hard:#14110E;
+  --oxblood:#8C2A18;
+  --verd:#1F4B3F;
+  --slip-w:minmax(280px,1fr);
+  --flash-up:rgba(31,75,63,.22);
+  --flash-dn:rgba(140,42,24,.22);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Source Serif 4",Georgia,"Times New Roman",serif;
+  font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding:0 0 5rem;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:0 1.25rem}
+:focus-visible{outline:2px solid var(--oxblood);outline-offset:2px}
+button,input,textarea,select{font:inherit}
+button{font-family:"IBM Plex Mono",monospace}
+
+/* ── masthead ─────────────────────────────── */
+.masthead{padding:2rem 0 0}
+.mast-top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}
+.mast-brand{font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.34em;text-transform:uppercase;color:var(--ink-mute)}
+.mast-title{
+  font-family:"Playfair Display",serif;font-weight:900;
+  font-size:clamp(2.6rem,8vw,5.4rem);line-height:.86;letter-spacing:-.02em;margin:.35rem 0 0;
+}
+.mast-title em{font-style:italic;font-weight:500}
+.mast-meta{font-family:"IBM Plex Mono",monospace;font-size:.64rem;line-height:1.7;text-align:right;color:var(--ink-soft);letter-spacing:.04em}
+.mast-meta .btnrow{justify-content:flex-end;margin-top:.35rem}
+.rule-double{border:0;border-top:3px solid var(--rule-hard);border-bottom:1px solid var(--rule-hard);height:4px;margin:.9rem 0 0}
+.standfirst{
+  font-size:.98rem;line-height:1.45;max-width:62ch;margin:.85rem 0 0;color:var(--ink-soft);
+}
+.standfirst strong{color:var(--ink);font-weight:600}
+
+/* live status chip */
+.status-row{display:flex;align-items:center;gap:.5rem;justify-content:flex-end;flex-wrap:wrap;margin-top:.2rem}
+.pulse{
+  width:8px;height:8px;border-radius:50%;background:var(--ink-mute);
+  box-shadow:0 0 0 0 rgba(31,75,63,.5);
+}
+.pulse.on{background:var(--verd)}
+.pulse.fetching{background:#C4A35A}
+.pulse.err{background:var(--oxblood)}
+@media (prefers-reduced-motion:no-preference){
+  .pulse.on{animation:pulse 2.2s ease-out infinite}
+  .pulse.fetching{animation:pulse 1s ease-out infinite}
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(31,75,63,.45)}
+  70%{box-shadow:0 0 0 8px rgba(31,75,63,0)}
+  100%{box-shadow:0 0 0 0 rgba(31,75,63,0)}
+}
+#countdown{color:var(--ink-mute)}
+
+/* sticky mini tape */
+.sticky-tape{
+  position:sticky;top:0;z-index:40;
+  background:rgba(242,237,227,.94);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--rule);
+  margin:0 -1.25rem;padding:.45rem 1.25rem;
+  display:none;gap:.75rem;overflow-x:auto;white-space:nowrap;
+  font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.04em;
+}
+.sticky-tape.show{display:flex}
+.sticky-tape .st-item{display:inline-flex;gap:.35rem;align-items:baseline;padding-right:.75rem;border-right:1px solid var(--rule)}
+.sticky-tape .st-item:last-child{border-right:0}
+.sticky-tape b{font-weight:600}
+.sticky-tape .up{color:var(--verd)} .sticky-tape .dn{color:var(--oxblood)}
+
+/* ── stickiness spine ─────────────────────── */
+.spine{margin:1.6rem 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--rule)}
+.spine-seg{padding:.55rem .6rem .5rem;position:relative}
+.spine-seg+.spine-seg{border-left:1px solid var(--rule)}
+.spine-seg span{display:block;font-family:"IBM Plex Mono",monospace;font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-mute)}
+.spine-seg b{display:block;font-family:"Source Serif 4",serif;font-weight:600;font-size:.82rem;margin-top:.15rem}
+.spine-seg::after{content:"";position:absolute;left:0;right:0;bottom:0;background:var(--ink)}
+.spine-seg:nth-child(1)::after{height:6px}
+.spine-seg:nth-child(2)::after{height:4px}
+.spine-seg:nth-child(3)::after{height:2px}
+.spine-seg:nth-child(4)::after{height:1px}
+.spine-note{font-family:"IBM Plex Mono",monospace;font-size:.58rem;color:var(--ink-mute);letter-spacing:.06em;margin:.5rem 0 0;text-transform:uppercase}
+
+/* ── section furniture ────────────────────── */
+.sec{margin:2.6rem 0 0}
+.sec-head{display:flex;align-items:baseline;gap:.9rem;border-bottom:2px solid var(--ink);padding-bottom:.35rem;flex-wrap:wrap}
+.sec-num{font-family:"IBM Plex Mono",monospace;font-size:.6rem;letter-spacing:.2em;color:var(--ink-mute)}
+.sec-title{font-family:"Playfair Display",serif;font-weight:700;font-size:1.5rem;letter-spacing:-.01em;margin:0}
+.sec-sub{font-size:.82rem;color:var(--ink-soft);flex:1;min-width:200px}
+
+/* toolbar */
+.toolbar{
+  display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;
+  margin-top:.85rem;padding:.55rem 0;border-bottom:1px solid var(--rule);
+}
+.toolbar label{font-family:"IBM Plex Mono",monospace;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-mute);margin-right:.15rem}
+.toolbar select,.toolbar input[type="search"]{
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;
+  background:var(--paper-2);border:1px solid var(--rule);color:var(--ink);
+  padding:.28rem .45rem;min-width:0;
+}
+.toolbar input[type="search"]{flex:1;min-width:140px;max-width:280px}
+.chip{
+  font-family:"IBM Plex Mono",monospace;font-size:.55rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  padding:.22rem .5rem;border:1px solid var(--rule);background:none;color:var(--ink-soft);cursor:pointer;
+}
+.chip.on{border-color:var(--ink);color:var(--ink);background:var(--paper-2)}
+.summary-bar{
+  font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.06em;
+  color:var(--ink-mute);margin-top:.55rem;display:flex;flex-wrap:wrap;gap:.75rem;
+}
+.summary-bar b{color:var(--ink);font-weight:600}
+
+/* ── live tape ────────────────────────────── */
+.tape{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:1rem;border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.tile{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:.75rem .8rem .8rem;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;transition:background .45s ease}
+.tile.flash-up{background:var(--flash-up)}
+.tile.flash-dn{background:var(--flash-dn)}
+.tile-lab{font-family:"IBM Plex Mono",monospace;font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute)}
+.tile-val{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:1.5rem;letter-spacing:-.02em;margin:.3rem 0 0;line-height:1.05}
+.tile-val.blank{color:var(--rule)}
+.tile-foot{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem;margin-top:.3rem}
+.tile-chg{font-family:"IBM Plex Mono",monospace;font-size:.72rem}
+.up::before{content:"▲ "}
+.dn::before{content:"▼ "}
+.up{color:var(--verd)} .dn{color:var(--oxblood)}
+.stamp{font-family:"IBM Plex Mono",monospace;font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;padding:.1rem .3rem;border:1px solid currentColor}
+.stamp.live{color:var(--verd)} .stamp.dead{color:var(--ink-mute)} .stamp.stale{color:#9A7B2F}
+
+/* ── position slips ───────────────────────── */
+.book{margin-top:1.15rem}
+.book-bar{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;margin:1.5rem 0 .6rem;border-bottom:1px solid var(--rule);padding-bottom:.3rem}
+.book-name{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;font-weight:600}
+.book-clock{font-family:"IBM Plex Mono",monospace;font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--ink);padding:.08rem .35rem}
+.book-line{font-size:.82rem;color:var(--ink-soft);flex:1;min-width:220px}
+.book-count{font-family:"IBM Plex Mono",monospace;font-size:.55rem;letter-spacing:.1em;color:var(--ink-mute)}
+
+.slips{display:grid;grid-template-columns:repeat(auto-fill,var(--slip-w));gap:.75rem;margin-top:.5rem}
+.slip{
+  border:1px solid var(--rule);border-left:5px solid var(--ink);
+  padding:.7rem .8rem .75rem;background:var(--paper);
+  display:flex;flex-direction:column;gap:.4rem;
+  transition:border-left-color .15s ease, background .35s ease;
+}
+.slip.short{background:var(--ink);color:var(--paper);border-color:var(--ink);border-left-color:var(--oxblood)}
+.slip.short .slip-note,.slip.short .slip-fals{color:#CFC5B4}
+.slip.short .tile-lab,.slip.short .slip-meta{color:#A69A88}
+.slip.avoid{border-left-style:dashed;border-left-color:var(--ink-mute);
+  background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(20,17,14,.045) 7px 14px)}
+.slip.watch{border-left-width:2px;border-left-style:dotted;border-left-color:var(--ink-mute)}
+.slip.hidden{display:none}
+.slip.flash-up{background:var(--flash-up)}
+.slip.short.flash-up{background:#2a3f37}
+.slip.flash-dn{background:var(--flash-dn)}
+.slip.short.flash-dn{background:#3a221c}
+
+.slip-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+.slip-id{display:flex;flex-direction:column}
+.slip-tick{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:1.18rem;letter-spacing:.02em;line-height:1}
+.slip-name{font-size:.74rem;color:var(--ink-soft);margin-top:.15rem}
+.slip.short .slip-name{color:#BDB2A0}
+.slip-px{text-align:right;font-family:"IBM Plex Mono",monospace;line-height:1.15}
+.slip-last{font-size:1rem;font-weight:600}
+.slip-last.blank{color:var(--rule)}
+.slip.short .slip-last.blank{color:#5A5147}
+
+.stance-row{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.stance{
+  font-family:"IBM Plex Mono",monospace;font-size:.62rem;font-weight:600;letter-spacing:.2em;
+  text-transform:uppercase;padding:.16rem .45rem;border:1.5px solid var(--ink);cursor:pointer;background:none;color:inherit;
+}
+.stance:hover{background:var(--ink);color:var(--paper)}
+.slip.short .stance{border-color:var(--paper);background:var(--paper);color:var(--ink)}
+.slip.short .stance:hover{background:var(--oxblood);border-color:var(--oxblood);color:var(--paper)}
+.slip.avoid .stance{border-style:dashed;color:var(--ink-mute);border-color:var(--ink-mute)}
+.slip.watch .stance{border-color:var(--ink-mute);color:var(--ink-mute)}
+.weight{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.1em;cursor:pointer;user-select:none}
+.weight:hover{color:var(--oxblood)}
+.slip-meta{font-family:"IBM Plex Mono",monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);margin-left:auto}
+
+.slip-note{font-size:.83rem;line-height:1.42;color:var(--ink);margin:0}
+.slip-fals{font-size:.74rem;line-height:1.38;color:var(--ink-soft);border-top:1px solid var(--rule);padding-top:.35rem;margin:0}
+.slip.short .slip-fals{border-top-color:#3A342C}
+.slip-fals b{font-family:"IBM Plex Mono",monospace;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;display:block;color:var(--ink-mute)}
+.own{width:100%;font:inherit;font-size:.76rem;background:transparent;border:0;border-top:1px dotted var(--rule);padding:.3rem 0 0;color:inherit;resize:vertical;min-height:1.9rem}
+.own::placeholder{color:var(--ink-mute);font-style:italic}
+.slip.short .own{border-top-color:#3A342C}
+
+/* ── desk gauges ──────────────────────────── */
+.gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0;border-top:1px solid var(--rule);border-left:1px solid var(--rule);margin-top:1rem}
+.gauge{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:.7rem .8rem .75rem}
+.gauge label{display:block;font-family:"IBM Plex Mono",monospace;font-size:.57rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-mute)}
+.gauge .hint{font-size:.7rem;color:var(--ink-mute);font-style:italic;margin-top:.15rem;line-height:1.3}
+.gin{display:flex;gap:.4rem;margin-top:.35rem}
+.gin input{
+  font-family:"IBM Plex Mono",monospace;font-size:1rem;font-weight:600;
+  background:var(--paper-2);border:1px solid var(--rule);padding:.3rem .4rem;color:var(--ink);width:100%;min-width:0;
+}
+.gin input.d{font-size:.68rem;font-weight:400;max-width:110px}
+.gin input::placeholder{color:var(--ink-mute);font-weight:400}
+.derived{margin-top:.4rem;font-family:"IBM Plex Mono",monospace;font-size:.68rem;color:var(--verd);line-height:1.45}
+.derived.warn{color:var(--oxblood)}
+
+/* ── tripwires ────────────────────────────── */
+.wires{margin-top:1rem;border-top:1px solid var(--rule)}
+.wire{display:flex;gap:.75rem;align-items:flex-start;padding:.6rem .2rem;border-bottom:1px solid var(--rule)}
+.wire-btn{
+  flex:0 0 auto;font-family:"IBM Plex Mono",monospace;font-size:.55rem;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;padding:.24rem .5rem;border:1.5px solid var(--ink-mute);color:var(--ink-mute);
+  background:none;cursor:pointer;min-width:92px;text-align:center;
+}
+.wire-btn[data-s="WATCHING"]{border-color:var(--ink);color:var(--ink)}
+.wire-btn[data-s="TRIPPED"]{border-color:var(--oxblood);background:var(--oxblood);color:var(--paper)}
+.wire-body{flex:1}
+.wire-txt{font-size:.86rem;line-height:1.4}
+.wire-src{font-family:"IBM Plex Mono",monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);margin-top:.15rem}
+.wire.tripped .wire-txt{font-weight:600}
+
+/* ── wire rail ────────────────────────────── */
+.rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.5rem .9rem;margin-top:1rem}
+.rail a{display:block;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule);padding:.45rem 0}
+.rail a:hover{border-bottom-color:var(--ink)}
+.rail b{display:block;font-size:.87rem;font-weight:600}
+.rail span{font-family:"IBM Plex Mono",monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute)}
+
+/* ── log ──────────────────────────────────── */
+.log-in{width:100%;font:inherit;font-size:.87rem;background:var(--paper-2);border:1px solid var(--rule);padding:.6rem;color:var(--ink);min-height:4.5rem;resize:vertical;margin-top:.8rem}
+.log-list{list-style:none;padding:0;margin:.8rem 0 0}
+.log-list li{border-bottom:1px solid var(--rule);padding:.5rem 0;font-size:.85rem;line-height:1.42;display:flex;gap:.75rem}
+.log-list time{font-family:"IBM Plex Mono",monospace;font-size:.58rem;letter-spacing:.08em;color:var(--ink-mute);flex:0 0 78px;padding-top:.2rem}
+.log-list .log-del{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;border:0;background:none;color:var(--ink-mute);cursor:pointer;padding:.1rem .2rem}
+.log-list .log-del:hover{color:var(--oxblood)}
+
+/* ── buttons ──────────────────────────────── */
+.btn{
+  font-family:"IBM Plex Mono",monospace;font-size:.6rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  background:var(--ink);color:var(--paper);border:1.5px solid var(--ink);padding:.42rem .85rem;cursor:pointer;
+}
+.btn.ghost{background:none;color:var(--ink)}
+.btn:hover{background:var(--oxblood);border-color:var(--oxblood);color:var(--paper)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.ghost:disabled:hover{background:none;color:var(--ink)}
+.btnrow{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.8rem}
+
+/* toast */
+.toast{
+  position:fixed;bottom:1.25rem;right:1.25rem;z-index:100;
+  font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--ink);color:var(--paper);padding:.55rem .85rem;
+  border-left:4px solid var(--oxblood);opacity:0;pointer-events:none;transform:translateY(8px);
+  transition:opacity .25s, transform .25s;max-width:min(360px,90vw);
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ── provenance ───────────────────────────── */
+.prov{margin-top:2.6rem;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);padding:.9rem 0}
+.prov h3{font-family:"IBM Plex Mono",monospace;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;margin:0 0 .5rem}
+.prov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+.prov p{font-size:.78rem;line-height:1.45;color:var(--ink-soft);margin:0}
+.prov code{font-family:"IBM Plex Mono",monospace;font-size:.72rem;background:var(--paper-2);padding:.05rem .25rem}
+.errlist{font-family:"IBM Plex Mono",monospace;font-size:.6rem;color:var(--oxblood);margin:.4rem 0 0;line-height:1.5;word-break:break-word}
+.kbd{font-family:"IBM Plex Mono",monospace;font-size:.65rem;border:1px solid var(--rule);padding:.05rem .28rem;background:var(--paper-2)}
+
+@media (max-width:640px){
+  :root{--slip-w:1fr}
+  .mast-meta{text-align:left}
+  .mast-meta .btnrow,.status-row{justify-content:flex-start}
+  .spine{grid-template-columns:repeat(2,1fr)}
+  .spine-seg:nth-child(3){border-left:0}
+}
+@media print{
+  .sticky-tape,.toolbar,.btnrow,.own,.toast{display:none!important}
+  body{padding:0;background:#fff}
+  .slip{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="mast-top">
+    <div>
+      <div class="mast-brand">Bravias Financial · Position Board</div>
+      <h1 class="mast-title">The <em>Middle</em></h1>
+    </div>
+    <div class="mast-meta">
+      <div id="clock">—</div>
+      <div class="status-row">
+        <span class="pulse" id="pulse" title="Feed status"></span>
+        <span id="fetchstate">prices not yet fetched</span>
+      </div>
+      <div id="countdown">auto-refresh every 5 min</div>
+      <div class="btnrow" style="margin-top:.4rem">
+        <button class="btn ghost" id="refresh" type="button" title="Refresh now (R)">Refresh</button>
+        <button class="btn ghost" id="exportBtn" type="button" title="Export desk state">Export</button>
+        <button class="btn ghost" id="importBtn" type="button" title="Import desk state">Import</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </div>
+  <hr class="rule-double">
+  <p class="standfirst">
+    Two books, one framework. <strong>Flat price moves first and means least.</strong> The premium that
+    pays lands in the middle — insurance, freight, differentials, in that order of stickiness — and the
+    same ladder logic runs onshore in gas, where the binding rung is processing, gathering and
+    interstate pipe. Prices below are fetched live. <strong>Stance and rationale are argument, not data,</strong>
+    and are set in a different face so you never confuse the two.
+  </p>
+
+  <div class="spine">
+    <div class="spine-seg"><span>Stickiest</span><b>Insurance</b></div>
+    <div class="spine-seg"><span>Second</span><b>Freight</b></div>
+    <div class="spine-seg"><span>Third</span><b>Differentials</b></div>
+    <div class="spine-seg"><span>Forgets fastest</span><b>Flat price</b></div>
+  </div>
+  <div class="spine-note">Rule weight = stickiness. Trade the heavy end. · <span class="kbd">R</span> refresh · <span class="kbd">/</span> filter</div>
+</header>
+
+<div class="sticky-tape" id="stickyTape" aria-hidden="true"></div>
+
+<!-- ══ LIVE TAPE ══ -->
+<section class="sec" id="sec-tape">
+  <div class="sec-head">
+    <span class="sec-num">01</span>
+    <h2 class="sec-title">The tape</h2>
+    <span class="sec-sub">Yahoo Finance via CORS proxies. A blank cell means the fetch failed — never a filled-in guess.</span>
+  </div>
+  <div class="tape" id="tape"></div>
+</section>
+
+<!-- ══ POSITIONS ══ -->
+<section class="sec" id="sec-book">
+  <div class="sec-head">
+    <span class="sec-num">02</span>
+    <h2 class="sec-title">The book</h2>
+    <span class="sec-sub">Reversed-out slips are shorts. Hatched = avoid. Click stance to cycle · click weight bars to resize · notes persist.</span>
+  </div>
+  <div class="toolbar" id="toolbar">
+    <label for="filterQ">Filter</label>
+    <input type="search" id="filterQ" placeholder="ticker or name…" autocomplete="off">
+    <label>Stance</label>
+    <button type="button" class="chip on" data-stance="ALL">All</button>
+    <button type="button" class="chip" data-stance="LONG">Long</button>
+    <button type="button" class="chip" data-stance="SHORT">Short</button>
+    <button type="button" class="chip" data-stance="WATCH">Watch</button>
+    <button type="button" class="chip" data-stance="AVOID">Avoid</button>
+    <label for="sortBy">Sort</label>
+    <select id="sortBy">
+      <option value="book">Book order</option>
+      <option value="ticker">Ticker</option>
+      <option value="weight">Weight</option>
+      <option value="chg">Day change</option>
+      <option value="stance">Stance</option>
+    </select>
+  </div>
+  <div class="summary-bar" id="summaryBar"></div>
+  <div id="books"></div>
+</section>
+
+<!-- ══ DESK GAUGES ══ -->
+<section class="sec">
+  <div class="sec-head">
+    <span class="sec-num">03</span>
+    <h2 class="sec-title">Desk gauges</h2>
+    <span class="sec-sub">No free API for these. Enter the last print you verified, with its date. Spot ÷ period is computed live.</span>
+  </div>
+  <div class="gauges" id="gauges"></div>
+  <div id="derived" style="margin-top:.9rem"></div>
+</section>
+
+<!-- ══ TRIPWIRES ══ -->
+<section class="sec">
+  <div class="sec-head">
+    <span class="sec-num">04</span>
+    <h2 class="sec-title">Tripwires</h2>
+    <span class="sec-sub">A thesis without falsifiers is a mood. Cycle: armed → watching → tripped.</span>
+  </div>
+  <div class="wires" id="wires"></div>
+</section>
+
+<!-- ══ WIRE ══ -->
+<section class="sec">
+  <div class="sec-head">
+    <span class="sec-num">05</span>
+    <h2 class="sec-title">Sources</h2>
+    <span class="sec-sub">Primary tapes only. This board does not invent headlines.</span>
+  </div>
+  <div class="rail" id="rail"></div>
+</section>
+
+<!-- ══ LOG ══ -->
+<section class="sec">
+  <div class="sec-head">
+    <span class="sec-num">06</span>
+    <h2 class="sec-title">Desk log</h2>
+    <span class="sec-sub">Dated notes. Entries persist in localStorage. <span class="kbd">⌘/Ctrl+Enter</span> to file.</span>
+  </div>
+  <textarea class="log-in" id="logIn" placeholder="What changed, and which slip it bears on…"></textarea>
+  <div class="btnrow">
+    <button class="btn" id="logAdd" type="button">File entry</button>
+    <button class="btn ghost" id="logClear" type="button">Clear log</button>
+  </div>
+  <ul class="log-list" id="logList"></ul>
+</section>
+
+<footer class="prov">
+  <h3>Provenance</h3>
+  <div class="prov-grid">
+    <p><b>Fetched.</b> Every price, change and derived spread in §01 and on the slips comes from the
+       Yahoo Finance chart endpoint via CORS proxies. On failure the cell shows <code>—</code>. Nothing is back-filled.</p>
+    <p><b>Entered.</b> §03 gauges, slip notes, stance overrides, weights, tripwires and the log are yours.
+       They persist in <code>localStorage</code> under <code>middle:v2</code>. Export/import to move desks.</p>
+    <p><b>Argument.</b> Stance, weight, clock, the “why” and the falsifier are analytical positions dated
+       25 Jul 2026. Authors are long their theses. So is this board. Read it as a claim, not a reading.</p>
+  </div>
+  <div class="errlist" id="errs"></div>
+</footer>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ═══ 1. STORAGE — localStorage + memory fallback ═══ */
+const STORE_KEY = 'middle:v2';
+const mem = {};
+const store = {
+  get(k){
+    try{
+      const raw = localStorage.getItem(k);
+      if(raw!=null) return JSON.parse(raw);
+    }catch(e){}
+    return (k in mem) ? mem[k] : null;
+  },
+  set(k,v){
+    mem[k]=v;
+    try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
+  }
+};
+
+/* ═══ 2. THE BOOK ═══ */
+const TAPE = [
+  {id:'BZ=F', lab:'Brent', fmt:'$', dp:2},
+  {id:'CL=F', lab:'WTI',   fmt:'$', dp:2},
+  {id:'BWTI', lab:'Brent − WTI', fmt:'$', dp:2, derived:true, note:'freight + the dock tax'},
+  {id:'CRACK',lab:'3-2-1 crack', fmt:'$', dp:2, derived:true, note:'2 RBOB + 1 ULSD − 3 WTI'},
+  {id:'NG=F', lab:'Henry Hub', fmt:'$', dp:3},
+  {id:'^TNX', lab:'US 10-yr', fmt:'%', dp:2, note:'the roof over every toll asset'}
+];
+
+const BOOKS = [
+{
+  book:'Oil dislocation — the option-mode middle',
+  clock:'Now → 2–4 quarters',
+  line:'Three chokepoints impaired at once: Hormuz near standstill, Bab el-Mandeb under Houthi embargo, CPC suspended. Freight is the sticky leg; the equities are a claim on the cycle’s average, not its spike.',
+  names:[
+    {s:'DHT', n:'DHT Holdings', st:'LONG', w:3, why:'Purest low-leverage VLCC ledger with a formula that hands you the cycle: 100% of ordinary net income paid out, LTV in the mid-teens. TD3C was assessed at WS372 (~$369k/day) on 20 Jul and rising into a third impaired chokepoint, while the equity has barely moved since March.', f:'One-year TC fails to follow spot above ~$110k/day; fixture counts diverge from the index.'},
+    {s:'INSW',n:'International Seaways', st:'LONG', w:3, why:'Sub-7% loan-to-value against the strongest freight tape in a generation. Balance sheet survives the trough that the 2026–27 delivery wave eventually brings; that is the whole selection criterion here.', f:'Newbuild orders announced; leverage rises into the spike.'},
+    {s:'TNK', n:'Teekay Tankers', st:'LONG', w:2, why:'Effectively unlevered with a large cash position and a fixed dividend plus specials. The cleanest expression of “own the cycle through the formula and the ledger, never the earnings multiple.”', f:'Payout policy revised in the quarter you bought it for.'},
+    {s:'FRO', n:'Frontline', st:'LONG', w:2, why:'Highest-beta large VLCC/Suezmax book and the clearest exhibit of the transmission gap — the share price sat near its March level while the freight tape re-escalated twice. That gap is the entry, not the disqualifier.', f:'Q2 earnings land far below what Q2 freight implied — i.e. rates without voyages.'},
+    {s:'ECO', n:'Okeanis Eco Tankers', st:'WATCH', w:1, why:'Same freight, ~41% book leverage. The high-convexity expression of an already-convex trade. Sized as a call option or not at all — a downturn is a different genre of experience here than at TNK.', f:'Any sustained freight break; the leverage works both ways fast.'},
+    {s:'STNG',n:'Scorpio Tankers', st:'LONG', w:2, why:'Products are tighter than crude and the tape agrees: 3-2-1 at a record, European diesel margins at records after Russia’s export ban, Saudi products rerouting via Suez and the Cape. Net cash with an active buyback.', f:'LR2 deliveries land early; Red Sea normalises and the Cape detour releases.'},
+    {s:'TRMD',n:'TORM', st:'LONG', w:2, why:'Trading at roughly its own published NAV in the middle of a product-freight boom — no premium for platform, charters or management. The dispersion trade in one line.', f:'NAV marks fall as secondhand product values roll over.'},
+    {s:'ASC', n:'Ardmore Shipping', st:'WATCH', w:1, why:'MR-weighted, and the small MR class carries the thinnest orderbook in the complex — under 5% of fleet versus ~39% for LR2. The orderbook-safest corner of product tankers.', f:'MR contracting accelerates; Atlantic product arb closes.'},
+    {s:'PAA', n:'Plains All American', st:'AVOID', w:2, why:'Becoming a crude pure-play by design, which strips out exactly the gas and NGL exposure that carries the late-decade demand story. A claim on crude recontracting outcomes with the FERC liquids index reset to PPI−0.55% for five years.', f:'Crude volumes and renewal tariffs come in above prior — the recontracting bear is wrong.'},
+    {s:'AMLP',n:'Alerian MLP ETF', st:'AVOID', w:3, why:'Molecule-blind wrapper. It bundles crude toll assets facing the index reset with gas and NGL assets facing a demand boom, so it expresses neither view. If you want the toll short, make it crude-specific; if you want the gas long, buy the gas names.', f:'n/a — this is a construction objection, not a directional call.'},
+    {s:'MPC', n:'Marathon Petroleum', st:'WATCH', w:1, why:'Right thesis, crowded expression. Refining margins are at records, but the shares have roughly doubled year-to-date with a large share of that in the last month. The un-marked leg of this dislocation is freight, not margin.', f:'Cracks hold at records while the shares consolidate — then it is no longer crowded.'}
+  ]
+},
+{
+  book:'US gas deficit — the toll-mode middle, onshore',
+  clock:'Prices when 2028 gets liquid → 2028–30 event',
+  line:'LNG exports scheduled from ~15 to ~35 Bcf/d against roughly 20 Bcf/d of available production growth, before AI compute. The constraint stack is rock → processing → gathering → interstate pipe, and the last of those has been near-unbuildable.',
+  names:[
+    {s:'EXE', n:'Expand Energy', st:'LONG', w:3, why:'The headline long of the deficit thesis — dual-basin Haynesville and Appalachia, Haynesville sitting next to the LNG corridor. Trading near $87 against a consensus target around $132, with the CEO seat vacant after Dell’Osso left for Gulfport. The “4x EBITDA” figure is his, not verified here.', f:'2028 strip stays flat as utilities begin hedging anyway; Permian associated gas fills the hole.'},
+    {s:'RRC', n:'Range Resources', st:'LONG', w:2, why:'Named as the highest-quality Appalachian upstream with real room to grow production into the deficit window. Second-derivative version of the same call with less single-name headline risk.', f:'Appalachian egress stays capped — production growth needs pipe that does not exist.'},
+    {s:'EQT', n:'EQT Corp', st:'WATCH', w:2, why:'Owns Mountain Valley — the only interstate gas line built in a decade — plus large Appalachian resource, and has been shutting in gas because it expects it to be worth more later. That is a producer executing the time trade physically rather than on the curve.', f:'Shut-in volumes return to market; basis stays wide despite MVP.'},
+    {s:'WMB', n:'Williams', st:'AVOID', w:2, why:'Fundamentally the right asset — Transco, LNG and data-centre gas — and that is precisely the problem. Up roughly a third year-to-date at a 52-week high on ~15x EV/EBITDA and a 34 P/E, a premium to peers and its own history. The infrastructure narrative is consensus; the gas price is not.', f:'Multiple compresses toward peers while the backlog keeps compounding — then it is a long.'},
+    {s:'KMI', n:'Kinder Morgan', st:'WATCH', w:2, why:'Cleaner valuation than WMB at roughly 23 P/E with a ~$10bn backlog that is 90% gas and 60% tied to power generation, and it guides to US gas demand up 27% to 150 Bcf/d by 2031. The income-style way to own the same secular pipe scarcity.', f:'FERC certificates slip; backlog conversion stalls.'},
+    {s:'CAT', n:'Caterpillar', st:'SHORT', w:2, why:'Doubling solar-turbine capacity into 2029 — the orderbook reflex, transposed from shipyards to gensets. High rates cure high rates: capacity ordered during the boom lands exactly when gas becomes the expensive input and the build case weakens.', f:'Non-power segments carry the multiple; turbine backlog extends past 2030.'},
+    {s:'BE',  n:'Bloom Energy', st:'SHORT', w:2, why:'Fuel cells at roughly 150 mmcf/d of gas per gigawatt, scaling toward multi-gigawatt manufacturing. The deficit thesis treats them as backup generation because there is no gas to run them as baseload. Deploy them as baseload and you make the convexity worse.', f:'A credible non-gas feedstock path, or long-term physical gas supply locked at scale.'},
+    {s:'GEV', n:'GE Vernova', st:'WATCH', w:1, why:'Every “bring your own generation” press release means more gas, not less. Turbine order books are the cleanest read on how much additional gas demand is being committed to a market that may not have it after 2028.', f:'Order intake slows through 2026 — the market is on to it earlier than assumed.'},
+    {s:'CCJ', n:'Cameco', st:'WATCH', w:2, why:'Holds 49% of Westinghouse and the AP1000 line the thesis argues is the only viable large-scale answer. Note the clock mismatch: on his own timeline these arrive 2033–34, so this is a separate trade, not a hedge on the 2028–30 window.', f:'SMRs commercialise faster than expected; no large-scale orders placed.'},
+    {s:'BWXT',n:'BWX Technologies', st:'WATCH', w:1, why:'Naval nuclear supplier with dollar content in the AP1000. Same different-clock caveat as CCJ — a 2030s position wearing a 2020s thesis.', f:'Defence budget pressure; nuclear procurement stalls again.'},
+    {s:'XIFR',n:'XPLR Infrastructure', st:'WATCH', w:1, why:'Utility-scale solar whose PPAs re-mark to market at higher power prices with no incremental capex, if gas sets the marginal fuel. Margin expansion for free is the mechanism. Ticker verified as far as possible; the source garbles it.', f:'PPA re-marks land below expectation; power prices decouple from gas.'},
+    {s:'CWEN',n:'Clearway Energy', st:'WATCH', w:1, why:'Same PPA re-marking mechanism, cleaner disclosure. Included because the source names a second such vehicle and this is the most likely referent — treat the identification as inferred, not confirmed.', f:'Contract structures prove less mark-to-market than assumed.'}
+  ]
+},
+{
+  book:'Crossover — where the two books touch',
+  clock:'Continuous',
+  line:'The Permian couples them. High oil keeps Permian drilling alive, which throws off associated gas and partly fills the 2028 hole; oil back near $55–70 stalls that and makes the deficit worse. Holding both books is closer to a straddle on one variable than a doubled-down energy bet.',
+  names:[
+    {s:'TRGP',n:'Targa Resources', st:'WATCH', w:2, why:'Permian gathering and processing plus NGL fractionation — the exact rung the gas thesis says has to be built imminently and the rung the oil primer says binds first in a fast-growing basin. Sits in both books at once, which is why it is the cleanest crossover read.', f:'Processing capacity outruns wellhead growth; frac spreads compress.'},
+    {s:'OKE', n:'ONEOK', st:'WATCH', w:2, why:'NGL-chain toll assets. The adjacency check in one name: bought as “energy infrastructure,” it is a claim on NGL volumes and frac economics, not on crude tolls or on the oil price.', f:'NGL volumes disappoint; contract renewals reprice down.'},
+    {s:'CKN.L',n:'Clarksons', st:'WATCH', w:1, why:'The only listed way to own shipping activity rather than direction — a broker clipping fixtures whether rates rise or fall. Structurally immune to the orderbook bear that eventually hits owners.', f:'Fixture volumes collapse even as rates stay high — the rates-without-voyages scenario hits brokers too.'},
+    {s:'VPK.AS',n:'Vopak', st:'WATCH', w:1, why:'Near-monopoly on listed independent storage. The article’s honest caveat applies: the best tankage is held or leased by the trading houses, so the listed storage layer is adversely selected.', f:'Storage rates stay flat through a curve inversion — the option value is not accruing to the listed layer.'}
+  ]
+}
+];
+
+const GAUGES = [
+  {k:'td3c', lab:'TD3C VLCC spot TCE', unit:'$/day', hint:'Baltic weekly tanker report. Last verified: WS372 ≈ $368,900 on 20 Jul 2026.'},
+  {k:'tc1y', lab:'VLCC 1-year time charter', unit:'$/day', hint:'The confirmation signal. Held near $110k through the whole war.'},
+  {k:'warrisk', lab:'War-risk premium', unit:'% of hull', hint:'Joint War Committee listed areas. Was ~0.25% pre-war; 3–8% band since.'},
+  {k:'hormuz', lab:'Hormuz transits', unit:'per day', hint:'~135/day in February. Reported near zero in late July.'},
+  {k:'urals', lab:'Urals discount to Brent', unit:'$/bbl', hint:'Cap frozen at $44.10 for 12 months from 23 Jul 2026.'},
+  {k:'wcs', lab:'WCS − WTI', unit:'$/bbl', hint:'Canadian egress. TMX full and in apportionment.'},
+  {k:'ng28', lab:'Henry Hub 2028 strip', unit:'$/MMBtu', hint:'The whole gas trade. Illiquid, which is why it has not moved.'},
+  {k:'ngstor', lab:'Gas storage vs 5-yr avg', unit:'%', hint:'EIA weekly. Was +6% at end-June 2026.'}
+];
+
+const WIRES = [
+  {k:'w1', t:'One-year VLCC time charter breaks decisively above ~$110k/day.', src:'Confirms the disruption thesis — period money agreeing with spot. Size up here, not on the spot print.'},
+  {k:'w2', t:'Fixture counts diverge from index levels; owners report idle days alongside record quoted rates.', src:'Rates without voyages. The most underrated risk to every long-freight slip above.'},
+  {k:'w3', t:'Sustained resumption of tanker demolitions after zero scrapped in May 2026.', src:'The scrapping warehouse empties onto the market. Bearish freight.'},
+  {k:'w4', t:'First westbound Urals cargo into a northwest European refinery.', src:'Sanctions normalisation begins; tonne-miles shorten. The EU cap freeze postponed this by 12 months.'},
+  {k:'w5', t:'Floating storage counts fall week over week; Gulf congestion normalises.', src:'Effective supply returns without a single newbuild delivering.'},
+  {k:'w6', t:'War-risk band breaks sustainably below 1%, or JWC delists Gulf waters.', src:'The stickiest layer unwinds. If this goes, the middle normalised faster than claimed.'},
+  {k:'w7', t:'Utilities and gencos begin hedging 2028 gas; the back of the curve lifts.', src:'The gas trade starts paying. Watch open interest in 2028 contracts, not spot.'},
+  {k:'w8', t:'Listed tanker names announce newbuild orders or a large equity raise.', src:'The capital-allocation reflex. Historically converts good markets into steel and dilution.'},
+  {k:'w9', t:'US 10-year keeps climbing on oil-driven inflation.', src:'Marks down every toll asset regardless of molecule or operations.'}
+];
+
+const RAIL = [
+  {t:'Baltic Exchange — weekly tanker report', s:'freight, TD3C, TCE', u:'https://www.balticexchange.com/en/data-services/WeeklyRoundup/tanker.html'},
+  {t:'EIA — Short-Term Energy Outlook', s:'gas, storage, cracks', u:'https://www.eia.gov/outlooks/steo/'},
+  {t:'EIA — Weekly Petroleum Status Report', s:'crude, products, Cushing', u:'https://www.eia.gov/petroleum/supply/weekly/'},
+  {t:'EIA — Natural Gas Storage Report', s:'the 2028 thesis, weekly', u:'https://ir.eia.gov/ngs/ngs.html'},
+  {t:'IEA — Oil Market Report', s:'balances, demand, margins', u:'https://www.iea.org/topics/oil-market-report'},
+  {t:'Lloyd’s List', s:'fixtures, casualties, sanctions', u:'https://www.lloydslist.com/'},
+  {t:'S&P Global Commodity Insights', s:'benchmarks, methodology notices', u:'https://www.spglobal.com/commodityinsights/en'},
+  {t:'OilPrice.com', s:'fast tape, chokepoints', u:'https://oilprice.com/'},
+  {t:'Trading Economics — Brent', s:'flat price, intraday', u:'https://tradingeconomics.com/commodity/brent-crude-oil'},
+  {t:'RBN Energy', s:'cracks, NGLs, midstream plumbing', u:'https://rbnenergy.com/'}
+];
+
+/* ═══ 3. FETCH ═══ */
+const PROXIES = [
+  u => u,
+  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
+];
+
+const PX = {};
+const PREV_FLASH = {}; // symbol -> last flashed price
+const ERRS = [];
+const REFRESH_MS = 5 * 60 * 1000;
+let fetchBusy = false;
+let nextRefreshAt = 0;
+let lastFetchOk = null;
+
+async function pull(sym){
+  const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?interval=1d&range=5d';
+  for(const wrap of PROXIES){
+    try{
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(wrap(url), { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if(!r.ok) continue;
+      const j = await r.json();
+      const res = j?.chart?.result?.[0];
+      if(!res) continue;
+      const m = res.meta || {};
+      const closes = (res.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number');
+      const last = (typeof m.regularMarketPrice === 'number') ? m.regularMarketPrice : closes[closes.length - 1];
+      const prev = (typeof m.chartPreviousClose === 'number') ? m.chartPreviousClose
+                : (typeof m.previousClose === 'number' ? m.previousClose : closes[closes.length - 2]);
+      if(typeof last !== 'number' || !isFinite(last)) continue;
+      const out = { last, prev: (typeof prev === 'number' ? prev : null), at: Date.now() };
+      if(out.prev != null){ out.chg = last - out.prev; out.pct = (out.chg / out.prev) * 100; }
+      return out;
+    }catch(e){ /* next proxy */ }
+  }
+  ERRS.push(sym);
+  return null;
+}
+
+async function pullAll(){
+  if(fetchBusy) return;
+  fetchBusy = true;
+  setPulse('fetching');
+  const btn = document.getElementById('refresh');
+  if(btn) btn.disabled = true;
+  ERRS.length = 0;
+
+  const syms = new Set(['BZ=F','CL=F','NG=F','RB=F','HO=F','^TNX']);
+  BOOKS.forEach(b => b.names.forEach(n => syms.add(n.s)));
+  const list = [...syms];
+  document.getElementById('fetchstate').textContent = 'fetching ' + list.length + ' symbols…';
+
+  for(let i = 0; i < list.length; i += 6){
+    const batch = list.slice(i, i + 6);
+    const got = await Promise.all(batch.map(pull));
+    batch.forEach((s, j) => {
+      if(got[j]){
+        const prevLast = PX[s]?.last;
+        PX[s] = got[j];
+        if(prevLast != null && Math.abs(got[j].last - prevLast) > 1e-9){
+          PREV_FLASH[s] = { dir: got[j].last > prevLast ? 'up' : 'dn', t: Date.now() };
+        }
+      } else {
+        delete PX[s];
+      }
+    });
+    renderPrices();
+  }
+
+  const ok = list.length - ERRS.length;
+  lastFetchOk = ok > 0;
+  nextRefreshAt = Date.now() + REFRESH_MS;
+  document.getElementById('fetchstate').textContent =
+    ok === 0
+      ? 'no prices retrieved — cells blank'
+      : ok + ' of ' + list.length + ' live · ' + new Date().toLocaleTimeString();
+  document.getElementById('errs').textContent =
+    ERRS.length ? 'NOT RETRIEVED (cells left blank): ' + ERRS.join('  ') : '';
+  setPulse(ok === 0 ? 'err' : 'on');
+  fetchBusy = false;
+  if(btn) btn.disabled = false;
+  updateCountdown();
+}
+
+function derivedVal(id){
+  if(id === 'BWTI'){
+    const b = PX['BZ=F'], w = PX['CL=F'];
+    if(!b || !w) return null;
+    return {
+      last: b.last - w.last,
+      prev: (b.prev != null && w.prev != null) ? b.prev - w.prev : null
+    };
+  }
+  if(id === 'CRACK'){
+    const rb = PX['RB=F'], ho = PX['HO=F'], cl = PX['CL=F'];
+    if(!rb || !ho || !cl) return null;
+    const f = (r, h, c) => ((2 * r * 42) + (h * 42)) / 3 - c;
+    return {
+      last: f(rb.last, ho.last, cl.last),
+      prev: (rb.prev != null && ho.prev != null && cl.prev != null) ? f(rb.prev, ho.prev, cl.prev) : null
+    };
+  }
+  return null;
+}
+
+function fmtNum(v, dp, pre){
+  if(v === null || v === undefined || !isFinite(v)) return null;
+  return (pre === '$' ? '$' : '') + v.toFixed(dp) + (pre === '%' ? '%' : '');
+}
+
+function esc(s){
+  return String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+/* ═══ 4. STATE ═══ */
+let ST = {
+  stance: {}, notes: {}, weights: {}, gauges: {}, wires: {}, log: [],
+  filter: { q: '', stance: 'ALL', sort: 'book' }
+};
+const CYCLE = { LONG:'SHORT', SHORT:'AVOID', AVOID:'WATCH', WATCH:'LONG' };
+const WCYC = { ARMED:'WATCHING', WATCHING:'TRIPPED', TRIPPED:'ARMED' };
+const STANCE_ORDER = { LONG:0, SHORT:1, WATCH:2, AVOID:3 };
+
+function loadState(){
+  const s = store.get(STORE_KEY) || store.get('middle:v1');
+  if(s && typeof s === 'object'){
+    ST = Object.assign(ST, s);
+    if(!ST.filter) ST.filter = { q:'', stance:'ALL', sort:'book' };
+  }
+}
+function saveState(){ store.set(STORE_KEY, ST); }
+
+let saveTimer = null;
+function saveStateDebounced(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 280);
+}
+
+function stanceOf(n){ return ST.stance[n.s] || n.st; }
+function weightOf(n){ return ST.weights[n.s] ?? n.w; }
+
+/* ═══ 5. RENDER ═══ */
+function setPulse(mode){
+  const p = document.getElementById('pulse');
+  p.className = 'pulse' + (mode ? ' ' + mode : '');
+}
+
+function renderPrices(){
+  renderTape();
+  updateSlipPrices();
+  renderSticky();
+  renderSummary();
+}
+
+function renderAll(){
+  renderTape();
+  renderBooks();
+  renderGauges();
+  renderDerived();
+  renderWires();
+  renderRail();
+  renderLog();
+  renderSticky();
+  renderSummary();
+  syncFilterUI();
+}
+
+function renderTape(){
+  const el = document.getElementById('tape');
+  el.innerHTML = TAPE.map(t => {
+    const d = t.derived ? derivedVal(t.id) : PX[t.id];
+    let raw = d ? d.last : null;
+    if(t.id === '^TNX' && raw !== null && raw > 25) raw = raw / 10;
+    const val = fmtNum(raw, t.dp, t.fmt);
+    let chg = '';
+    if(d && d.prev != null && isFinite(d.prev)){
+      let p = d.prev;
+      if(t.id === '^TNX' && p > 25) p = p / 10;
+      const c = raw - p, pc = (c / Math.abs(p)) * 100;
+      chg = '<span class="tile-chg ' + (c >= 0 ? 'up' : 'dn') + '">' +
+            (c >= 0 ? '+' : '') + c.toFixed(t.dp) + ' (' + pc.toFixed(2) + '%)</span>';
+    }
+    const flash = PREV_FLASH[t.id];
+    const flashCls = (flash && Date.now() - flash.t < 1200) ? (' flash-' + flash.dir) : '';
+    return '<div class="tile' + flashCls + '">'+
+      '<div><div class="tile-lab">' + esc(t.lab) + '</div>'+
+      '<div class="tile-val' + (val ? '' : ' blank') + '">' + (val || '—') + '</div></div>'+
+      '<div class="tile-foot">' + (chg || '<span class="tile-chg" style="color:var(--rule)">—</span>') +
+      '<span class="stamp ' + (val ? 'live' : 'dead') + '">' + (val ? 'live' : 'no data') + '</span></div>'+
+      (t.note ? '<div class="tile-lab" style="margin-top:.25rem;text-transform:none;letter-spacing:.02em;font-style:italic">' + esc(t.note) + '</div>' : '')+
+    '</div>';
+  }).join('');
+}
+
+function renderSticky(){
+  const el = document.getElementById('stickyTape');
+  el.innerHTML = TAPE.map(t => {
+    const d = t.derived ? derivedVal(t.id) : PX[t.id];
+    let raw = d ? d.last : null;
+    if(t.id === '^TNX' && raw !== null && raw > 25) raw = raw / 10;
+    const val = fmtNum(raw, t.dp, t.fmt) || '—';
+    let cls = '';
+    if(d && d.prev != null){
+      let p = d.prev;
+      if(t.id === '^TNX' && p > 25) p = p / 10;
+      cls = raw >= p ? 'up' : 'dn';
+    }
+    return '<span class="st-item"><span>' + esc(t.lab) + '</span><b class="' + cls + '">' + val + '</b></span>';
+  }).join('');
+}
+
+function slipMatches(n){
+  const f = ST.filter || {};
+  const st = stanceOf(n);
+  if(f.stance && f.stance !== 'ALL' && st !== f.stance) return false;
+  const q = (f.q || '').trim().toLowerCase();
+  if(q && !(n.s.toLowerCase().includes(q) || n.n.toLowerCase().includes(q))) return false;
+  return true;
+}
+
+function sortNames(names){
+  const sort = (ST.filter && ST.filter.sort) || 'book';
+  const arr = names.slice();
+  if(sort === 'ticker') arr.sort((a,b) => a.s.localeCompare(b.s));
+  else if(sort === 'weight') arr.sort((a,b) => weightOf(b) - weightOf(a) || a.s.localeCompare(b.s));
+  else if(sort === 'stance') arr.sort((a,b) => (STANCE_ORDER[stanceOf(a)] ?? 9) - (STANCE_ORDER[stanceOf(b)] ?? 9) || a.s.localeCompare(b.s));
+  else if(sort === 'chg') arr.sort((a,b) => {
+    const pa = PX[a.s]?.pct, pb = PX[b.s]?.pct;
+    if(pa == null && pb == null) return a.s.localeCompare(b.s);
+    if(pa == null) return 1;
+    if(pb == null) return -1;
+    return pb - pa;
+  });
+  return arr;
+}
+
+function slipHTML(n){
+  const st = stanceOf(n);
+  const w = weightOf(n);
+  const cls = st.toLowerCase();
+  const d = PX[n.s];
+  const last = d ? '$' + d.last.toFixed(2) : null;
+  let chg = '';
+  if(d && d.pct !== undefined && isFinite(d.pct))
+    chg = '<span class="tile-chg ' + (d.chg >= 0 ? 'up' : 'dn') + '">' +
+          (d.chg >= 0 ? '+' : '') + d.pct.toFixed(2) + '%</span>';
+  const weight = '█'.repeat(w) + '░'.repeat(3 - w);
+  const note = ST.notes[n.s] || '';
+  const flash = PREV_FLASH[n.s];
+  const flashCls = (flash && Date.now() - flash.t < 1200) ? (' flash-' + flash.dir) : '';
+  const meta = w === 3 ? 'core' : w === 2 ? 'half' : 'starter';
+  return '<article class="slip ' + cls + flashCls + '" data-sym="' + esc(n.s) + '">'+
+    '<div class="slip-top">'+
+      '<div class="slip-id"><span class="slip-tick">' + esc(n.s) + '</span><span class="slip-name">' + esc(n.n) + '</span></div>'+
+      '<div class="slip-px"><div class="slip-last' + (last ? '' : ' blank') + '" data-px="' + esc(n.s) + '">' + (last || '—') + '</div>'+
+      '<span data-chg="' + esc(n.s) + '">' + (chg || '') + '</span></div>'+
+    '</div>'+
+    '<div class="stance-row">'+
+      '<button class="stance" type="button" data-act="stance" data-sym="' + esc(n.s) + '" title="Click to cycle stance">' + esc(st) + '</button>'+
+      '<span class="weight" data-act="weight" data-sym="' + esc(n.s) + '" title="Click to cycle weight 1–3">' + weight + '</span>'+
+      '<span class="slip-meta">' + meta + '</span>'+
+    '</div>'+
+    '<p class="slip-note">' + esc(n.why) + '</p>'+
+    '<p class="slip-fals"><b>What would make this wrong</b>' + esc(n.f) + '</p>'+
+    '<textarea class="own" data-act="note" data-sym="' + esc(n.s) + '" placeholder="your note…">' + esc(note) + '</textarea>'+
+  '</article>';
+}
+
+function renderBooks(){
+  const active = document.activeElement;
+  const focusSym = (active && active.dataset && active.dataset.act === 'note') ? active.dataset.sym : null;
+  const focusPos = focusSym && active.selectionStart != null ? active.selectionStart : null;
+
+  document.getElementById('books').innerHTML = BOOKS.map(b => {
+    const names = sortNames(b.names.filter(slipMatches));
+    if(!names.length) return '';
+    return '<div class="book" data-book="' + esc(b.book) + '">'+
+      '<div class="book-bar">'+
+        '<span class="book-name">' + esc(b.book) + '</span>'+
+        '<span class="book-clock">' + esc(b.clock) + '</span>'+
+        '<span class="book-line">' + esc(b.line) + '</span>'+
+        '<span class="book-count">' + names.length + ' slip' + (names.length === 1 ? '' : 's') + '</span>'+
+      '</div>'+
+      '<div class="slips">' + names.map(slipHTML).join('') + '</div>'+
+    '</div>';
+  }).join('') || '<p style="color:var(--ink-mute);font-style:italic;margin-top:1rem">No slips match this filter.</p>';
+
+  if(focusSym){
+    const ta = document.querySelector('textarea.own[data-sym="' + CSS.escape(focusSym) + '"]');
+    if(ta){
+      ta.focus();
+      if(focusPos != null){
+        try{ ta.setSelectionRange(focusPos, focusPos); }catch(e){}
+      }
+    }
+  }
+}
+
+/** Price-only DOM patch so typing in notes is not destroyed on refresh */
+function updateSlipPrices(){
+  document.querySelectorAll('.slip[data-sym]').forEach(slip => {
+    const sym = slip.dataset.sym;
+    const d = PX[sym];
+    const lastEl = slip.querySelector('[data-px]');
+    const chgEl = slip.querySelector('[data-chg]');
+    if(lastEl){
+      if(d){
+        lastEl.textContent = '$' + d.last.toFixed(2);
+        lastEl.classList.remove('blank');
+      } else {
+        lastEl.textContent = '—';
+        lastEl.classList.add('blank');
+      }
+    }
+    if(chgEl){
+      if(d && d.pct !== undefined && isFinite(d.pct)){
+        chgEl.innerHTML = '<span class="tile-chg ' + (d.chg >= 0 ? 'up' : 'dn') + '">' +
+          (d.chg >= 0 ? '+' : '') + d.pct.toFixed(2) + '%</span>';
+      } else {
+        chgEl.innerHTML = '';
+      }
+    }
+    const flash = PREV_FLASH[sym];
+    if(flash && Date.now() - flash.t < 1200){
+      slip.classList.remove('flash-up','flash-dn');
+      slip.classList.add('flash-' + flash.dir);
+    }
+  });
+}
+
+function renderSummary(){
+  const all = [];
+  BOOKS.forEach(b => b.names.forEach(n => all.push(n)));
+  const counts = { LONG:0, SHORT:0, WATCH:0, AVOID:0 };
+  let live = 0, grossW = 0;
+  all.forEach(n => {
+    const st = stanceOf(n);
+    counts[st] = (counts[st] || 0) + 1;
+    if(PX[n.s]) live++;
+    if(st === 'LONG' || st === 'SHORT') grossW += weightOf(n);
+  });
+  document.getElementById('summaryBar').innerHTML =
+    '<span><b>' + counts.LONG + '</b> long</span>'+
+    '<span><b>' + counts.SHORT + '</b> short</span>'+
+    '<span><b>' + counts.WATCH + '</b> watch</span>'+
+    '<span><b>' + counts.AVOID + '</b> avoid</span>'+
+    '<span>prices on <b>' + live + '</b>/' + all.length + '</span>'+
+    '<span>active weight units <b>' + grossW + '</b></span>';
+}
+
+function renderGauges(){
+  document.getElementById('gauges').innerHTML = GAUGES.map(g => {
+    const v = ST.gauges[g.k] || { v:'', d:'' };
+    return '<div class="gauge">'+
+      '<label for="g_' + g.k + '">' + esc(g.lab) + ' <span style="color:var(--ink-soft)">· ' + esc(g.unit) + '</span></label>'+
+      '<div class="gin">'+
+        '<input id="g_' + g.k + '" data-act="gauge" data-k="' + g.k + '" data-f="v" value="' + esc(v.v) + '" placeholder="—" inputmode="decimal">'+
+        '<input class="d" data-act="gauge" data-k="' + g.k + '" data-f="d" value="' + esc(v.d) + '" placeholder="as of…">'+
+      '</div>'+
+      '<div class="hint">' + esc(g.hint) + '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function renderDerived(){
+  const el = document.getElementById('derived');
+  if(!el) return;
+  const sp = parseFloat((ST.gauges.td3c || {}).v);
+  const tc = parseFloat((ST.gauges.tc1y || {}).v);
+  if(isFinite(sp) && isFinite(tc) && tc > 0){
+    const r = sp / tc;
+    const msg = r > 2
+      ? 'Spot is ' + r.toFixed(1) + '× the one-year. Period money has not agreed yet — the market is still pricing an event. Keep size small.'
+      : r > 1.25
+        ? 'Spot is ' + r.toFixed(1) + '× the one-year. The gap is closing from above. Watch period fixture volumes.'
+        : 'Spot is ' + r.toFixed(2) + '× the one-year. Period money has agreed. This is the confirmation signal.';
+    el.innerHTML = '<div class="derived' + (r > 2 ? ' warn' : '') + '">SPOT ÷ PERIOD = ' + r.toFixed(2) + ' — ' + msg + '</div>';
+  } else {
+    el.innerHTML = '<div class="derived" style="color:var(--ink-mute)">SPOT ÷ PERIOD — enter both TD3C spot and the 1-year charter to compute the confirmation signal.</div>';
+  }
+}
+
+function renderWires(){
+  document.getElementById('wires').innerHTML = WIRES.map(w => {
+    const s = ST.wires[w.k] || 'ARMED';
+    return '<div class="wire' + (s === 'TRIPPED' ? ' tripped' : '') + '">'+
+      '<button class="wire-btn" type="button" data-act="wire" data-k="' + w.k + '" data-s="' + s + '">' + s + '</button>'+
+      '<div class="wire-body"><div class="wire-txt">' + esc(w.t) + '</div><div class="wire-src">' + esc(w.src) + '</div></div>'+
+    '</div>';
+  }).join('');
+}
+
+function renderRail(){
+  document.getElementById('rail').innerHTML = RAIL.map(r =>
+    '<a href="' + esc(r.u) + '" target="_blank" rel="noopener"><b>' + esc(r.t) + '</b><span>' + esc(r.s) + '</span></a>'
+  ).join('');
+}
+
+function renderLog(){
+  const el = document.getElementById('logList');
+  el.innerHTML = (ST.log || []).map((e, i) =>
+    '<li><time>' + esc(e.d) + '</time><span>' + esc(e.t) + '</span>'+
+    '<button type="button" class="log-del" data-act="logdel" data-i="' + i + '" title="Delete">×</button></li>'
+  ).join('') || '<li style="border:0;color:var(--ink-mute);font-style:italic">No entries yet.</li>';
+}
+
+function syncFilterUI(){
+  const f = ST.filter || {};
+  document.getElementById('filterQ').value = f.q || '';
+  document.getElementById('sortBy').value = f.sort || 'book';
+  document.querySelectorAll('.chip[data-stance]').forEach(c => {
+    c.classList.toggle('on', c.dataset.stance === (f.stance || 'ALL'));
+  });
+}
+
+/* ═══ 6. EVENTS ═══ */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if(!b) return;
+  const act = b.dataset.act;
+
+  if(act === 'stance'){
+    const sym = b.dataset.sym;
+    let cur = ST.stance[sym];
+    if(!cur){
+      BOOKS.forEach(bk => bk.names.forEach(n => { if(n.s === sym) cur = n.st; }));
+    }
+    ST.stance[sym] = CYCLE[cur] || 'LONG';
+    saveState();
+    renderBooks();
+    renderSummary();
+    toast(sym + ' → ' + ST.stance[sym]);
+  }
+
+  if(act === 'weight'){
+    const sym = b.dataset.sym;
+    let n0 = null;
+    BOOKS.forEach(bk => bk.names.forEach(n => { if(n.s === sym) n0 = n; }));
+    const cur = weightOf(n0 || { s:sym, w:1 });
+    ST.weights[sym] = cur >= 3 ? 1 : cur + 1;
+    saveState();
+    renderBooks();
+    renderSummary();
+  }
+
+  if(act === 'wire'){
+    const k = b.dataset.k;
+    ST.wires[k] = WCYC[ST.wires[k] || 'ARMED'];
+    saveState();
+    renderWires();
+  }
+
+  if(act === 'logdel'){
+    const i = +b.dataset.i;
+    ST.log.splice(i, 1);
+    saveState();
+    renderLog();
+  }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(el.dataset.act === 'note'){
+    ST.notes[el.dataset.sym] = el.value;
+    saveStateDebounced();
+  }
+  if(el.dataset.act === 'gauge'){
+    const k = el.dataset.k;
+    ST.gauges[k] = ST.gauges[k] || { v:'', d:'' };
+    ST.gauges[k][el.dataset.f] = el.value;
+    saveStateDebounced();
+    renderDerived();
+  }
+  if(el.id === 'filterQ'){
+    ST.filter.q = el.value;
+    saveStateDebounced();
+    renderBooks();
+  }
+});
+
+document.getElementById('sortBy').addEventListener('change', e => {
+  ST.filter.sort = e.target.value;
+  saveState();
+  renderBooks();
+});
+
+document.querySelectorAll('.chip[data-stance]').forEach(c => {
+  c.addEventListener('click', () => {
+    ST.filter.stance = c.dataset.stance;
+    saveState();
+    syncFilterUI();
+    renderBooks();
+  });
+});
+
+document.getElementById('refresh').addEventListener('click', pullAll);
+
+document.getElementById('logAdd').addEventListener('click', fileLog);
+document.getElementById('logIn').addEventListener('keydown', e => {
+  if((e.metaKey || e.ctrlKey) && e.key === 'Enter'){
+    e.preventDefault();
+    fileLog();
+  }
+});
+
+function fileLog(){
+  const t = document.getElementById('logIn').value.trim();
+  if(!t) return;
+  const d = new Date().toISOString().slice(0, 10);
+  ST.log = [{ d, t }].concat(ST.log || []).slice(0, 120);
+  document.getElementById('logIn').value = '';
+  saveState();
+  renderLog();
+  toast('Entry filed');
+}
+
+document.getElementById('logClear').addEventListener('click', () => {
+  if(!ST.log?.length) return;
+  if(!confirm('Clear the entire desk log?')) return;
+  ST.log = [];
+  saveState();
+  renderLog();
+});
+
+/* export / import */
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    state: ST
+  }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'the-middle-desk-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Desk exported');
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const incoming = data.state || data;
+    if(typeof incoming !== 'object') throw new Error('bad shape');
+    ST = Object.assign({
+      stance:{}, notes:{}, weights:{}, gauges:{}, wires:{}, log:[],
+      filter:{ q:'', stance:'ALL', sort:'book' }
+    }, incoming);
+    saveState();
+    renderAll();
+    toast('Desk imported');
+  }catch(err){
+    toast('Import failed');
+  }
+  e.target.value = '';
+});
+
+/* sticky tape on scroll */
+const stickyEl = document.getElementById('stickyTape');
+const tapeSec = document.getElementById('sec-tape');
+function onScroll(){
+  const rect = tapeSec.getBoundingClientRect();
+  stickyEl.classList.toggle('show', rect.bottom < 0);
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if(e.key === 'r' || e.key === 'R'){
+    e.preventDefault();
+    pullAll();
+  }
+  if(e.key === '/'){
+    e.preventDefault();
+    document.getElementById('filterQ').focus();
+  }
+});
+
+/* clock + countdown */
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' }) +
+    ' · ' + now.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  updateCountdown();
+}
+function updateCountdown(){
+  const el = document.getElementById('countdown');
+  if(!nextRefreshAt){
+    el.textContent = 'auto-refresh every 5 min';
+    return;
+  }
+  const left = Math.max(0, nextRefreshAt - Date.now());
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  el.textContent = fetchBusy
+    ? 'refresh in progress…'
+    : 'next auto-refresh in ' + m + ':' + String(s).padStart(2,'0');
+}
+
+/* ═══ 7. BOOT ═══ */
+(async function boot(){
+  loadState();
+  tickClock();
+  setInterval(tickClock, 1000);
+  renderAll();
+  await pullAll();
+  setInterval(() => {
+    if(Date.now() >= nextRefreshAt && !fetchBusy) pullAll();
+  }, 1000);
+  // clear flash markers after animation window
+  setInterval(() => {
+    const now = Date.now();
+    Object.keys(PREV_FLASH).forEach(k => {
+      if(now - PREV_FLASH[k].t > 1500) delete PREV_FLASH[k];
+    });
+  }, 500);
+})();
+</script>
+</body>
+</html>
